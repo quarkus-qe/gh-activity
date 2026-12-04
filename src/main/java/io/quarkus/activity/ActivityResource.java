@@ -10,7 +10,6 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import java.io.IOException;
-import java.util.Map;
 
 @Path("/")
 public class ActivityResource {
@@ -59,8 +58,7 @@ public class ActivityResource {
     public TemplateInstance getMonthlyStats() throws IOException {
         return monthlyStats.data(
                 "logins", gitHubService.getLogins(),
-                "stats", gitHubMonthlyStatsService.getMonthlyStats(),
-                "colors", Map.of("rsvoboda", "RED", "mjurc", "BLUE")
+                "stats", gitHubMonthlyStatsService.getMonthlyStats()
         );
     }
 

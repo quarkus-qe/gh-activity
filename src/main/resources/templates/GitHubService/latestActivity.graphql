@@ -12,11 +12,6 @@
         repository {
           nameWithOwner
         }
-        labels(first: 20) {
-          nodes {
-            name
-          }
-        }
         state
       }
     }
@@ -26,11 +21,6 @@
         url
         repository {
           nameWithOwner
-        }
-        labels(first: 20) {
-          nodes {
-            name
-          }
         }
         state
       }
