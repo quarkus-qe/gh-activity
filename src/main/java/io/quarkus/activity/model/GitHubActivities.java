@@ -37,7 +37,7 @@ public class GitHubActivities {
                 '}';
     }
 
-    private static final Predicate<ActivityEntry> hasOpenState() {
-        return a -> OPEN_STATE.equalsIgnoreCase(a.state);
+    private static Predicate<ActivityEntry> hasOpenState() {
+        return a -> OPEN_STATE.equalsIgnoreCase(a.state());
     }
 }

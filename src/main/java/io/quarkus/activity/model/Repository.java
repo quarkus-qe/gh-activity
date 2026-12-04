@@ -9,7 +9,7 @@ public class Repository {
 
     public Repository(String name) {
         this.name = name;
-        this.id = name.replaceAll("-", "_");
+        this.id = name.replace("-", "_");
     }
 
     @Override

@@ -31,7 +31,6 @@ import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class GitHubService {
@@ -64,7 +63,6 @@ public class GitHubService {
     public List<GitHubActivities> getGitHubActivities() throws IOException {
         String query = Templates.latestActivity(logins, limit).render();
         JsonObject response = sendQuery(query);
-        handleErrors(response);
 
         JsonObject dataJson = response.getJsonObject("data");
 
@@ -104,8 +102,7 @@ public class GitHubService {
                     objectJson.getInstant("createdAt"),
                     objectJson.getJsonObject("repository").getString("nameWithOwner"),
                     objectJson.getString("url"),
-                    objectJson.getString("state"),
-                    extractLabels(objectJson)
+                    objectJson.getString("state")
             );
             activities.add(activity);
         }
@@ -133,7 +130,6 @@ public class GitHubService {
 
             String query = Templates.monthlyActivity(logins, timeWindow).render();
             JsonObject response = sendQuery(query);
-            handleErrors(response);
 
             JsonObject dataJson = response.getJsonObject("data");
             ArrayList<String> mergers = getPrMergers(timeWindow);
@@ -158,7 +154,6 @@ public class GitHubService {
         do {
             String query = Templates.monthlyMergedPRs(timeWindow, cursor).render();
             response = sendQuery(query);
-            handleErrors(response);
 
             JsonArray nodesJsonArray = response.getJsonObject("data").getJsonObject("search").getJsonArray("nodes");
             nodesJsonArray.stream().map(item -> ((JsonObject) item).getJsonObject("mergedBy").getString("login")).forEach(mergers::add);
@@ -176,7 +171,6 @@ public class GitHubService {
 
         String query = Templates.openPullRequestsInRepositories(repositories, organizationName, limit).render();
         JsonObject response = sendQuery(query);
-        handleErrors(response);
 
         JsonObject dataJson = response.getJsonObject("data");
 
@@ -199,9 +193,9 @@ public class GitHubService {
                         .stream().map(item -> ((JsonObject) item).getJsonObject("author").getString("login"))
                         .filter(login -> login == null || !login.equals(author)) // discard author comments from reviews
                         .forEach(reviewers::add);
-                return new PullRequestWithReviewers(createdAt, title, repositoryUrl, author, reviewers.stream().collect(
-                        Collectors.joining(", ")));
-            }).collect(Collectors.toList());
+                return new PullRequestWithReviewers(createdAt, title, repositoryUrl, author,
+                        String.join(", ", reviewers));
+            }).toList();
 
             // Filter out repositories without pull requests
             if (!pullRequests.isEmpty()) {
@@ -217,19 +211,19 @@ public class GitHubService {
     private List<Repository> getRepositoriesInOrganization(String organization) throws IOException {
         String query = Templates.repositoriesByOrganization(organization, limit).render();
         JsonObject response = sendQuery(query);
-        handleErrors(response);
 
         JsonArray dataJson = response.getJsonObject("data").getJsonObject("search").getJsonArray("edges");
         return dataJson.stream()
                 .map(item -> ((JsonObject) item).getJsonObject("node").getString("name"))
                 .map(Repository::new)
-                .collect(Collectors.toList());
+                .toList();
     }
 
-    private JsonObject sendQuery(String query) {
+    private JsonObject sendQuery(String query) throws IOException {
         JsonObject jsonQuery = new JsonObject().put("query", query);
         LOG.info("Retrieving results of this query: " + jsonQuery.encode());
         JsonObject response = graphQLClient.graphql(token, jsonQuery);
+        handleErrors(response);
         return response;
     }
 
@@ -240,18 +234,6 @@ public class GitHubService {
         public static native TemplateInstance monthlyMergedPRs(String timeWindow, String cursor);
         public static native TemplateInstance repositoriesByOrganization(String organization, Integer limit);
         public static native TemplateInstance openPullRequestsInRepositories(Collection<Repository> repositories, String organization, Integer limit);
-    }
-
-    private String extractLabels(JsonObject objectJson) {
-        String labels = "";
-        if (objectJson.containsKey("labels")) {
-            labels = objectJson.getJsonObject("labels").getJsonArray("nodes")
-                    .stream()
-                    .map(json -> ((JsonObject) json).getString("name"))
-                    .collect(Collectors.joining(","));
-        }
-
-        return labels;
     }
 
     private void handleErrors(JsonObject response) throws IOException {
